@@ -1,0 +1,379 @@
+import React, { useRef, useState, useEffect } from 'react';
+import { 
+  Sparkles, ShoppingBag, Layers, Activity, RotateCcw, User, Award, 
+  FlaskConical, Building2, ChevronLeft, ChevronRight, ShieldCheck 
+} from 'lucide-react';
+import { Cart } from '../types';
+
+interface NavbarProps {
+  activeTab: 'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale';
+  setActiveTab: (tab: 'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale') => void;
+  cart: Cart;
+  onOpenCart: () => void;
+  onOpenAdvisor: () => void;
+  onResetCatalog: () => void;
+  onOpenAuth: () => void;
+  onOpenStory: () => void;
+  onOpenContact: () => void;
+  onSelectCategory: (cat: string) => void;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({
+  activeTab,
+  setActiveTab,
+  cart,
+  onOpenCart,
+  onOpenAdvisor,
+  onResetCatalog,
+  onOpenAuth,
+  onOpenStory,
+  onOpenContact,
+  onSelectCategory
+}) => {
+  const totalItemCount = cart.items.reduce((acc, item) => acc + item.quantity, 0);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+
+  const checkScroll = () => {
+    if (scrollContainerRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = scrollContainerRef.current;
+      setCanScrollLeft(scrollLeft > 10);
+      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
+    }
+  };
+
+  useEffect(() => {
+    checkScroll();
+    window.addEventListener('resize', checkScroll);
+    return () => window.removeEventListener('resize', checkScroll);
+  }, []);
+
+  const handleScroll = (direction: 'left' | 'right') => {
+    if (scrollContainerRef.current) {
+      const scrollAmount = direction === 'left' ? -320 : 320;
+      scrollContainerRef.current.scrollBy({
+        left: scrollAmount,
+        behavior: 'smooth'
+      });
+      setTimeout(checkScroll, 350);
+    }
+  };
+
+  return (
+    <header className="sticky top-0 z-40 bg-[#FAF8F5]/98 backdrop-blur-md border-b border-[#E7E2D8] transition-all shadow-xs w-full">
+      {/* Top Luxury Announcement Bar */}
+      <div className="bg-[#1C1A17] text-[#FAF8F5] text-[10px] sm:text-[11px] py-2 px-3 sm:px-6 tracking-wider uppercase font-medium">
+        <div className="w-full max-w-[1500px] mx-auto flex items-center justify-between gap-2">
+          {/* Left Region Indicator */}
+          <div className="hidden lg:flex items-center gap-2 text-[#A69E94] tracking-widest text-[9px]">
+            <span>PARIS</span>
+            <span className="text-[#8C6D46]">•</span>
+            <span>NEW YORK</span>
+            <span className="text-[#8C6D46]">•</span>
+            <span>PUNE HQ</span>
+            <span className="text-[#8C6D46]">•</span>
+            <span>UTTARAKHAND</span>
+          </div>
+
+          {/* Centered Highlights & Promo */}
+          <div className="mx-auto flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px]">
+            <span className="text-[#D5CEBF] hidden sm:inline flex items-center gap-1">
+              <ShieldCheck className="w-3 h-3 text-[#C5A880] inline" /> PCI-DSS SAQ-A Compliant
+            </span>
+            <span className="text-[#8C6D46] hidden sm:inline">•</span>
+            <span className="text-[#FAF8F5]">U.S., India & Global Operations</span>
+            <span className="text-[#8C6D46]">•</span>
+            <button
+              onClick={onOpenAuth}
+              className="text-[#E0CAAA] hover:text-white font-semibold cursor-pointer underline underline-offset-2 decoration-[#8C6D46] transition-colors"
+            >
+              Join • Claim 50% Off VIP
+            </button>
+          </div>
+
+          {/* Right Action */}
+          <div className="flex items-center gap-2 text-[10px] text-[#A69E94]">
+            <button 
+              onClick={onResetCatalog}
+              title="Reset Catalog & Stock to Default"
+              className="hover:text-[#FAF8F5] flex items-center gap-1 transition-colors cursor-pointer text-[10px] font-mono"
+            >
+              <RotateCcw className="w-2.5 h-2.5" />
+              <span className="hidden sm:inline">Reset Stock</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Brand Row */}
+      <div className="w-full max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 sm:h-20">
+          {/* Brand Logo & Tagline */}
+          <button 
+            onClick={() => {
+              setActiveTab('storefront');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="text-left group cursor-pointer flex flex-col justify-center"
+          >
+            <span className="font-serif text-2xl sm:text-3xl tracking-[0.22em] text-[#1C1A17] block font-light uppercase group-hover:text-[#8C6D46] transition-colors leading-none">
+              MAISON HYGIA
+            </span>
+            <span className="text-[9px] sm:text-[10px] tracking-[0.28em] text-[#7A7265] uppercase block mt-1 font-sans font-medium">
+              MODERN RITUALS ROOTED IN NATURE
+            </span>
+          </button>
+
+          {/* Quick Actions (Arch Deck, 100k Scale, Shopping Bag) */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              onClick={() => {
+                setActiveTab('architecture');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono tracking-wider uppercase transition-all cursor-pointer border ${
+                activeTab === 'architecture'
+                  ? 'bg-[#1C1A17] text-[#FAF8F5] border-[#1C1A17]'
+                  : 'bg-[#F0EBE1] text-[#5A5348] border-[#DFD9CE] hover:text-[#1C1A17] hover:border-[#8C6D46]'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Arch Deck</span>
+            </button>
+
+            <button
+              onClick={() => {
+                setActiveTab('scale');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono tracking-wider uppercase transition-all cursor-pointer border ${
+                activeTab === 'scale'
+                  ? 'bg-[#1C1A17] text-[#FAF8F5] border-[#1C1A17]'
+                  : 'bg-[#F0EBE1] text-[#5A5348] border-[#DFD9CE] hover:text-[#1C1A17] hover:border-[#8C6D46]'
+              }`}
+            >
+              <Activity className="w-3.5 h-3.5" />
+              <span>100k Scale</span>
+            </button>
+
+            {/* Shopping Bag Button */}
+            <button
+              onClick={onOpenCart}
+              className="relative px-3.5 py-2 sm:py-2.5 rounded-full bg-[#1C1A17] hover:bg-[#332F2B] text-[#FAF8F5] transition-all cursor-pointer shadow-md flex items-center gap-2"
+              aria-label="Open Shopping Bag"
+            >
+              <ShoppingBag className="w-4 h-4 text-[#C5A880]" />
+              <span className="text-xs font-mono uppercase tracking-wider font-semibold">Bag</span>
+              {totalItemCount > 0 && (
+                <span className="bg-[#C5A880] text-[#1C1A17] text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center border-2 border-[#1C1A17] shadow-xs">
+                  {totalItemCount}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Full-Length Interactive Navigation Bar with Left/Right Arrows */}
+      <div className="border-t border-[#E7E2D8] bg-[#FAF8F5] relative group">
+        <div className="w-full max-w-[1500px] mx-auto px-2 sm:px-6 relative flex items-center">
+          
+          {/* Left Arrow Button */}
+          <button
+            onClick={() => handleScroll('left')}
+            className={`absolute left-1 sm:left-2 z-20 p-1.5 sm:p-2 rounded-full bg-[#FAF8F5]/95 hover:bg-[#1C1A17] text-[#1C1A17] hover:text-[#FAF8F5] border border-[#D5CEBF] shadow-md transition-all cursor-pointer flex items-center justify-center ${
+              canScrollLeft ? 'opacity-100 scale-100' : 'opacity-0 pointer-events-none scale-90'
+            }`}
+            aria-label="Scroll Navigation Left"
+            title="Scroll Left"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+
+          {/* Left Gradient Fade */}
+          {canScrollLeft && (
+            <div className="absolute left-0 top-0 bottom-0 w-10 sm:w-14 bg-gradient-to-r from-[#FAF8F5] via-[#FAF8F5]/80 to-transparent pointer-events-none z-10" />
+          )}
+
+          {/* Scrollable Navigation Container (Spans full length) */}
+          <div
+            ref={scrollContainerRef}
+            onScroll={checkScroll}
+            className="w-full py-2.5 px-3 sm:px-6 flex items-center justify-start xl:justify-between overflow-x-auto scrollbar-none whitespace-nowrap gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-medium tracking-wider uppercase text-[#5A5348] scroll-smooth"
+          >
+            {/* 1. Home */}
+            <button
+              onClick={() => {
+                setActiveTab('storefront');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`px-3 py-1.5 rounded-full transition-all cursor-pointer shrink-0 ${
+                activeTab === 'storefront'
+                  ? 'bg-[#1C1A17] text-[#FAF8F5] font-semibold shadow-xs'
+                  : 'hover:text-[#1C1A17] hover:bg-[#EAE5DB]'
+              }`}
+            >
+              Home
+            </button>
+
+            {/* 2. Shop */}
+            <button
+              onClick={() => {
+                setActiveTab('storefront');
+                onSelectCategory('all');
+                const el = document.getElementById('catalog-grid');
+                el?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="px-3 py-1.5 rounded-full hover:text-[#1C1A17] hover:bg-[#EAE5DB] transition-all cursor-pointer shrink-0"
+            >
+              Shop
+            </button>
+
+            {/* 3. Best Sellers */}
+            <button
+              onClick={() => {
+                setActiveTab('bestsellers');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`px-3 py-1.5 rounded-full transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
+                activeTab === 'bestsellers'
+                  ? 'bg-[#1C1A17] text-[#FAF8F5] font-semibold shadow-xs'
+                  : 'hover:text-[#1C1A17] hover:bg-[#EAE5DB]'
+              }`}
+            >
+              <Award className="w-3.5 h-3.5 text-[#C5A880]" />
+              <span>Best Sellers</span>
+            </button>
+
+            {/* 4. Pharmaceuticals & Labs */}
+            <button
+              onClick={() => {
+                setActiveTab('pharmaceuticals');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`px-3 py-1.5 rounded-full transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
+                activeTab === 'pharmaceuticals'
+                  ? 'bg-[#1C1A17] text-[#FAF8F5] font-semibold shadow-xs'
+                  : 'hover:text-[#1C1A17] hover:bg-[#EAE5DB]'
+              }`}
+            >
+              <FlaskConical className="w-3.5 h-3.5 text-[#C5A880]" />
+              <span>Pharmaceuticals & Labs</span>
+            </button>
+
+            {/* 5. India & Global HQ */}
+            <button
+              onClick={() => {
+                setActiveTab('operations');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`px-3 py-1.5 rounded-full transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
+                activeTab === 'operations'
+                  ? 'bg-[#8C6D46] text-[#FAF8F5] font-semibold shadow-xs'
+                  : 'hover:text-[#1C1A17] hover:bg-[#EAE5DB]'
+              }`}
+            >
+              <Building2 className="w-3.5 h-3.5 text-[#8C6D46]" />
+              <span>India & Global HQ</span>
+            </button>
+
+            {/* 6. 5 Pillars & Projects */}
+            <button
+              onClick={() => {
+                setActiveTab('ecosystem');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`px-3 py-1.5 rounded-full transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
+                activeTab === 'ecosystem'
+                  ? 'bg-[#1C1A17] text-[#FAF8F5] font-semibold shadow-xs'
+                  : 'hover:text-[#1C1A17] hover:bg-[#EAE5DB]'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#C5A880]" />
+              <span>5 Pillars & Projects</span>
+            </button>
+
+            {/* 7. Beauty */}
+            <button
+              onClick={() => {
+                setActiveTab('storefront');
+                onSelectCategory('botanical_beauty');
+                const el = document.getElementById('catalog-grid');
+                el?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="px-3 py-1.5 rounded-full hover:text-[#1C1A17] hover:bg-[#EAE5DB] transition-all cursor-pointer shrink-0"
+            >
+              Beauty
+            </button>
+
+            {/* 8. Snacks */}
+            <button
+              onClick={() => {
+                setActiveTab('storefront');
+                onSelectCategory('ritual_snacks');
+                const el = document.getElementById('catalog-grid');
+                el?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="px-3 py-1.5 rounded-full hover:text-[#1C1A17] hover:bg-[#EAE5DB] transition-all cursor-pointer shrink-0"
+            >
+              Snacks
+            </button>
+
+            {/* 9. Story */}
+            <button
+              onClick={onOpenStory}
+              className="px-3 py-1.5 rounded-full hover:text-[#1C1A17] hover:bg-[#EAE5DB] transition-all cursor-pointer shrink-0"
+            >
+              Story
+            </button>
+
+            {/* 10. Contact */}
+            <button
+              onClick={onOpenContact}
+              className="px-3 py-1.5 rounded-full hover:text-[#1C1A17] hover:bg-[#EAE5DB] transition-all cursor-pointer shrink-0"
+            >
+              Contact
+            </button>
+
+            {/* 11. Join • 50% Off */}
+            <button
+              onClick={onOpenAuth}
+              className="px-3.5 py-1.5 rounded-full bg-[#FAF8F5] border border-[#D5CEBF] hover:border-[#1C1A17] text-[#1C1A17] font-semibold transition-all cursor-pointer shrink-0 flex items-center gap-1.5 shadow-2xs"
+            >
+              <User className="w-3.5 h-3.5 text-[#8C6D46]" />
+              <span>Join • 50% Off</span>
+            </button>
+
+            {/* 12. AI Routine */}
+            <button
+              onClick={onOpenAdvisor}
+              className="px-4 py-1.5 rounded-full bg-[#C5A880] hover:bg-[#B3956E] text-[#1C1A17] font-bold tracking-wider transition-all shadow-sm cursor-pointer shrink-0 flex items-center gap-1.5"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#1C1A17]" />
+              <span>AI Routine</span>
+            </button>
+          </div>
+
+          {/* Right Gradient Fade */}
+          {canScrollRight && (
+            <div className="absolute right-0 top-0 bottom-0 w-10 sm:w-14 bg-gradient-to-l from-[#FAF8F5] via-[#FAF8F5]/80 to-transparent pointer-events-none z-10" />
+          )}
+
+          {/* Right Arrow Button */}
+          <button
+            onClick={() => handleScroll('right')}
+            className={`absolute right-1 sm:right-2 z-20 p-1.5 sm:p-2 rounded-full bg-[#FAF8F5]/95 hover:bg-[#1C1A17] text-[#1C1A17] hover:text-[#FAF8F5] border border-[#D5CEBF] shadow-md transition-all cursor-pointer flex items-center justify-center ${
+              canScrollRight ? 'opacity-100 scale-100' : 'opacity-0 pointer-events-none scale-90'
+            }`}
+            aria-label="Scroll Navigation Right"
+            title="Scroll to see Contact, Join, AI Routine"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+
+        </div>
+      </div>
+    </header>
+  );
+};
