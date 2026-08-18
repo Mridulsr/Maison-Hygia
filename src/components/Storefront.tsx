@@ -10,6 +10,7 @@ interface StorefrontProps {
   onAddToCart: (product: Product, variant: ProductVariant, isSubscription: boolean) => void;
   onOpenAdvisor: () => void;
   onOpenAuth: () => void;
+  onOpenSearch?: () => void;
   onOpenStory: () => void;
   onOpenContact: () => void;
   onNavigateToBestSellers?: () => void;
@@ -25,6 +26,7 @@ export const Storefront: React.FC<StorefrontProps> = ({
   onAddToCart,
   onOpenAdvisor,
   onOpenAuth,
+  onOpenSearch,
   onOpenStory,
   onOpenContact,
   onNavigateToBestSellers,
@@ -529,17 +531,31 @@ export const Storefront: React.FC<StorefrontProps> = ({
           </div>
 
           {/* Search & Sort Controls */}
-          <div className="flex items-center gap-3">
-            <div className="relative w-full md:w-64">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative w-full sm:w-60">
               <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8C8375]" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Search ingredients, items..."
+                placeholder="Filter current view..."
                 className="w-full bg-[#FFFFFF] border border-[#DFD9CE] rounded-full pl-9 pr-4 py-2 text-xs text-[#1C1A17] placeholder-[#9E9587] focus:outline-none focus:ring-1 focus:ring-[#8C6D46] transition-all"
               />
             </div>
+
+            {onOpenSearch && (
+              <button
+                type="button"
+                onClick={onOpenSearch}
+                className="px-3.5 py-2 rounded-full bg-[#1C1A17] hover:bg-[#332F2B] text-[#FAF8F5] text-xs font-semibold tracking-wider transition-all cursor-pointer flex items-center gap-1.5 shadow-xs shrink-0"
+                title="Search across all products, ingredients, labs, and HQ"
+              >
+                <Search className="w-3.5 h-3.5 text-[#C5A880]" />
+                <span className="hidden sm:inline">Search in All</span>
+                <span className="sm:hidden">All</span>
+                <kbd className="hidden md:inline px-1 py-0.2 bg-[#2A2723] rounded text-[9px] font-mono text-[#C5A880]">⌘K</kbd>
+              </button>
+            )}
 
             <select
               value={sortBy}

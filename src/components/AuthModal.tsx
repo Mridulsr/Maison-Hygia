@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Sparkles, Check, ArrowLeft, ShieldCheck, Mail, Lock, User } from 'lucide-react';
+import { X, Sparkles, Check, ArrowLeft, ShieldCheck, Mail, Lock, User, KeyRound } from 'lucide-react';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -20,6 +20,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [successState, setSuccessState] = useState(false);
 
   if (!isOpen) return null;
+
+  const handleQuickDemoLogin = () => {
+    setIsSubmitting(true);
+    setTimeout(() => {
+      setIsSubmitting(false);
+      setSuccessState(true);
+      setTimeout(() => {
+        onSuccess({
+          name: 'Eleanor Vance',
+          email: 'eleanor.vance@maisonhygia.com',
+          discountCode: 'WELCOME50'
+        });
+        onClose();
+        setSuccessState(false);
+      }, 1000);
+    }, 500);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,7 +82,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               Sign up — 50% off your first order
             </span>
             <span className="text-[11px] text-[#A69E94] block mt-0.5">
-              20% signup discount + 30% first-time buyer, auto-applied at checkout.
+              Promo code <strong className="text-[#D1B896]">WELCOME50</strong> automatically unlocked.
             </span>
           </div>
         </div>
@@ -83,97 +100,115 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </p>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {!isSignIn && (
+            <div className="space-y-4">
+              {/* Quick Demo Fill */}
+              <div className="p-3 rounded-2xl bg-[#F4F1EB] border border-[#E7E2D8] flex items-center justify-between gap-3 text-xs">
+                <div>
+                  <span className="font-semibold text-[#1C1A17] block text-[11px]">Instant Demo VIP Account</span>
+                  <span className="text-[#7A7265] text-[10px]">Test immediately as Eleanor Vance</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleQuickDemoLogin}
+                  className="px-3 py-1.5 rounded-xl bg-[#1C1A17] hover:bg-[#33302B] text-[#FAF8F5] text-xs font-semibold transition-colors cursor-pointer shrink-0 shadow-xs flex items-center gap-1"
+                >
+                  <KeyRound className="w-3 h-3 text-[#C5A880]" />
+                  <span>1-Click VIP</span>
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-3.5">
+                {!isSignIn && (
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-medium tracking-widest uppercase text-[#7A7265] block">
+                      Full name
+                    </label>
+                    <div className="relative">
+                      <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9E9587]" />
+                      <input
+                        type="text"
+                        required={!isSignIn}
+                        value={name}
+                        onChange={e => setName(e.target.value)}
+                        placeholder="Eleanor Vance"
+                        className="w-full bg-[#FFFFFF] border border-[#DFD9CE] rounded-xl pl-10 pr-4 py-2.5 text-xs text-[#1C1A17] placeholder-[#B8B0A4] focus:outline-none focus:ring-1 focus:ring-[#8C6D46] transition-all"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 <div className="space-y-1.5">
                   <label className="text-[11px] font-medium tracking-widest uppercase text-[#7A7265] block">
-                    Full name
+                    Email
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9E9587]" />
+                    <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9E9587]" />
                     <input
-                      type="text"
-                      required={!isSignIn}
-                      value={name}
-                      onChange={e => setName(e.target.value)}
-                      placeholder="Eleanor Vance"
+                      type="email"
+                      required
+                      value={email}
+                      onChange={e => setEmail(e.target.value)}
+                      placeholder="eleanor@maisonhygia.com"
                       className="w-full bg-[#FFFFFF] border border-[#DFD9CE] rounded-xl pl-10 pr-4 py-2.5 text-xs text-[#1C1A17] placeholder-[#B8B0A4] focus:outline-none focus:ring-1 focus:ring-[#8C6D46] transition-all"
                     />
                   </div>
                 </div>
-              )}
 
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-medium tracking-widest uppercase text-[#7A7265] block">
-                  Email
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9E9587]" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    placeholder="eleanor@vance.com"
-                    className="w-full bg-[#FFFFFF] border border-[#DFD9CE] rounded-xl pl-10 pr-4 py-2.5 text-xs text-[#1C1A17] placeholder-[#B8B0A4] focus:outline-none focus:ring-1 focus:ring-[#8C6D46] transition-all"
-                  />
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-medium tracking-widest uppercase text-[#7A7265] block">
+                    Password
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9E9587]" />
+                    <input
+                      type="password"
+                      required
+                      value={password}
+                      onChange={e => setPassword(e.target.value)}
+                      placeholder="••••••••••••"
+                      className="w-full bg-[#FFFFFF] border border-[#DFD9CE] rounded-xl pl-10 pr-4 py-2.5 text-xs text-[#1C1A17] placeholder-[#B8B0A4] focus:outline-none focus:ring-1 focus:ring-[#8C6D46] transition-all"
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-medium tracking-widest uppercase text-[#7A7265] block">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9E9587]" />
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    placeholder="••••••••••••"
-                    className="w-full bg-[#FFFFFF] border border-[#DFD9CE] rounded-xl pl-10 pr-4 py-2.5 text-xs text-[#1C1A17] placeholder-[#B8B0A4] focus:outline-none focus:ring-1 focus:ring-[#8C6D46] transition-all"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full bg-[#1C1A17] hover:bg-[#332F2B] text-[#FAF8F5] py-3.5 rounded-xl text-xs font-semibold tracking-widest uppercase transition-all shadow-md mt-2 flex items-center justify-center gap-2 cursor-pointer"
-              >
-                {isSubmitting ? (
-                  <span>Authenticating...</span>
-                ) : isSignIn ? (
-                  <span>Sign In</span>
-                ) : (
-                  <span>Create Account & Claim 50%</span>
-                )}
-              </button>
-
-              <div className="pt-3 text-center space-y-3">
                 <button
-                  type="button"
-                  onClick={() => setIsSignIn(!isSignIn)}
-                  className="text-xs text-[#8C6D46] hover:underline font-medium cursor-pointer"
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full bg-[#1C1A17] hover:bg-[#332F2B] text-[#FAF8F5] py-3.5 rounded-xl text-xs font-semibold tracking-widest uppercase transition-all shadow-md mt-2 flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  {isSignIn
-                    ? "Don't have an account? Sign up"
-                    : 'Already have an account? Sign in'}
+                  {isSubmitting ? (
+                    <span>Authenticating...</span>
+                  ) : isSignIn ? (
+                    <span>Sign In</span>
+                  ) : (
+                    <span>Create Account & Claim 50%</span>
+                  )}
                 </button>
 
-                <div className="border-t border-[#E7E2D8] pt-3">
+                <div className="pt-2 text-center space-y-3">
                   <button
                     type="button"
-                    onClick={onClose}
-                    className="text-xs text-[#7A7265] hover:text-[#1C1A17] flex items-center justify-center gap-1.5 mx-auto transition-colors cursor-pointer"
+                    onClick={() => setIsSignIn(!isSignIn)}
+                    className="text-xs text-[#8C6D46] hover:underline font-medium cursor-pointer"
                   >
-                    <ArrowLeft className="w-3 h-3" />
-                    <span>← Back to shop</span>
+                    {isSignIn
+                      ? "Don't have an account? Sign up & get 50% off"
+                      : 'Already have an account? Sign in'}
                   </button>
+
+                  <div className="border-t border-[#E7E2D8] pt-3">
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="text-xs text-[#7A7265] hover:text-[#1C1A17] flex items-center justify-center gap-1.5 mx-auto transition-colors cursor-pointer"
+                    >
+                      <ArrowLeft className="w-3 h-3" />
+                      <span>← Back to shop</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </form>
+              </form>
+            </div>
           )}
 
           {/* Privacy Note */}
