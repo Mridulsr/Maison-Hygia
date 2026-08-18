@@ -6,8 +6,8 @@ import {
 import { Cart } from '../types';
 
 interface NavbarProps {
-  activeTab: 'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale';
-  setActiveTab: (tab: 'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale') => void;
+  activeTab: 'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale' | 'login';
+  setActiveTab: (tab: 'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale' | 'login') => void;
   cart: Cart;
   onOpenCart: () => void;
   onOpenAdvisor: () => void;

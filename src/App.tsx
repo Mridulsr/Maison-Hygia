@@ -13,12 +13,13 @@ import { BestSellersDashboard } from './components/BestSellersDashboard';
 import { PharmaceuticalsSection } from './components/PharmaceuticalsSection';
 import { IndiaGlobalOperations } from './components/IndiaGlobalOperations';
 import { BrandEcosystemView } from './components/BrandEcosystemView';
+import { Login } from './pages/Login';
 import { INITIAL_PRODUCTS } from './data/catalog';
 import { Product, ProductVariant, Cart, CartItem, Order } from './types';
 import { Sparkles, Check, ShoppingBag } from 'lucide-react';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale'>('storefront');
+  const [activeTab, setActiveTab] = useState<'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale' | 'login'>('storefront');
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -62,6 +63,18 @@ export default function App() {
 
   useEffect(() => {
     fetchProducts();
+    if (window.location.pathname === '/login') {
+      setActiveTab('login');
+    }
+    const handlePopState = () => {
+      if (window.location.pathname === '/login') {
+        setActiveTab('login');
+      } else if (window.location.pathname === '/') {
+        setActiveTab('storefront');
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   const showToast = (msg: string) => {
@@ -230,17 +243,44 @@ export default function App() {
     }
   };
 
+  if (activeTab === 'login') {
+    return (
+      <Login
+        onSuccess={(userData) => {
+          setUser({ name: userData.name, email: userData.email });
+          setActiveTab('storefront');
+          window.history.pushState(null, '', '/');
+          showToast(`Welcome back, ${userData.name}!`);
+        }}
+        onNavigateHome={() => {
+          setActiveTab('storefront');
+          window.history.pushState(null, '', '/');
+        }}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#1C1A17] flex flex-col font-sans selection:bg-[#C5A880] selection:text-[#1C1A17]">
       {/* Navigation */}
       <Navbar
         activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        setActiveTab={(tab) => {
+          setActiveTab(tab);
+          if (tab === 'login') {
+            window.history.pushState(null, '', '/login');
+          } else {
+            window.history.pushState(null, '', '/');
+          }
+        }}
         cart={cart}
         onOpenCart={() => setIsCartOpen(true)}
         onOpenAdvisor={() => setIsAdvisorOpen(true)}
         onResetCatalog={handleResetCatalog}
-        onOpenAuth={() => setIsAuthOpen(true)}
+        onOpenAuth={() => {
+          setActiveTab('login');
+          window.history.pushState(null, '', '/login');
+        }}
         onOpenStory={() => {
           setStoryModalTab('story');
           setIsStoryModalOpen(true);
