@@ -13,13 +13,15 @@ import { BestSellersDashboard } from './components/BestSellersDashboard';
 import { PharmaceuticalsSection } from './components/PharmaceuticalsSection';
 import { IndiaGlobalOperations } from './components/IndiaGlobalOperations';
 import { BrandEcosystemView } from './components/BrandEcosystemView';
+import { BackendIntegrationSection } from './components/BackendIntegrationSection';
+import { AiChatbot } from './components/AiChatbot';
 import { Login } from './pages/Login';
 import { INITIAL_PRODUCTS } from './data/catalog';
 import { Product, ProductVariant, Cart, CartItem, Order } from './types';
 import { Sparkles, Check, ShoppingBag } from 'lucide-react';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale' | 'login'>('storefront');
+  const [activeTab, setActiveTab] = useState<'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale' | 'backend' | 'login'>('storefront');
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -27,6 +29,7 @@ export default function App() {
   // Modals & Drawers
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [isAdvisorOpen, setIsAdvisorOpen] = useState<boolean>(false);
+  const [isChatbotOpen, setIsChatbotOpen] = useState<boolean>(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState<boolean>(false);
   const [isAuthOpen, setIsAuthOpen] = useState<boolean>(false);
   const [storyModalTab, setStoryModalTab] = useState<'story' | 'contact'>('story');
@@ -276,6 +279,7 @@ export default function App() {
         cart={cart}
         onOpenCart={() => setIsCartOpen(true)}
         onOpenAdvisor={() => setIsAdvisorOpen(true)}
+        onOpenChatbot={() => setIsChatbotOpen(true)}
         onResetCatalog={handleResetCatalog}
         onOpenAuth={() => {
           setActiveTab('login');
@@ -400,7 +404,23 @@ export default function App() {
         )}
 
         {activeTab === 'scale' && <ScaleSimulator />}
+
+        {activeTab === 'backend' && (
+          <BackendIntegrationSection
+            products={products}
+            onRefreshCatalog={fetchProducts}
+          />
+        )}
       </main>
+
+      {/* AI Chatbot Floating Concierge & Assistant */}
+      <AiChatbot
+        products={products}
+        onSelectProduct={prod => setSelectedProduct(prod)}
+        onAddToCart={handleAddToCart}
+        isOpenExternal={isChatbotOpen}
+        onCloseExternal={() => setIsChatbotOpen(false)}
+      />
 
       {/* Drawers & Modals */}
       <ProductModal

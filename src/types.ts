@@ -278,3 +278,26 @@ export interface SentimentHealthMetric {
   explanation: string;
 }
 
+export interface ChatMessage {
+  id: string;
+  sender: 'user' | 'assistant';
+  text: string;
+  timestamp: string;
+  suggestedProducts?: string[];
+  suggestedPrompts?: string[];
+  status?: 'sending' | 'sent' | 'error';
+  source?: 'gemini' | 'clinical-heuristic';
+}
+
+export interface ApiEndpointInfo {
+  id: string;
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  path: string;
+  category: 'Catalog & Search' | 'Orders & Checkout' | 'AI & Diagnostics' | 'Payments' | 'Analytics & Telemetry' | 'GraphQL & Scale';
+  title: string;
+  description: string;
+  defaultBody?: Record<string, any>;
+  defaultParams?: Record<string, string>;
+  headers?: Record<string, string>;
+}
+

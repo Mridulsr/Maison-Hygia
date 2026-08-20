@@ -24,7 +24,7 @@ export const Login: React.FC<LoginProps> = ({
               MAISON HYGIA
             </span>
             <span className="text-[9px] sm:text-[10px] tracking-[0.28em] text-[#7A7265] uppercase mt-1 font-medium">
-              PARIS • NEW YORK • PUNE HQ
+              PARIS • NEW YORK • PUNE HQ (OPERATIONAL) • UTTARAKHAND • KANPUR (OPERATIONAL)
             </span>
           </button>
 

@@ -197,7 +197,7 @@ export const StoryContactModal: React.FC<StoryContactModalProps> = ({
                 </form>
               )}
 
-              {/* Maison Ateliers */}
+              {/* Maison Ateliers & Global Operational Hubs */}
               <div className="border-t border-[#E7E2D8] pt-6 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-[#7A7265]">
                 <div>
                   <div className="font-serif font-medium text-[#1C1A17] flex items-center gap-1.5 mb-1">
@@ -212,6 +212,27 @@ export const StoryContactModal: React.FC<StoryContactModalProps> = ({
                     <span>New York Flagship</span>
                   </div>
                   <p className="text-[11px]">740 Madison Avenue, New York, NY 10065</p>
+                </div>
+                <div>
+                  <div className="font-serif font-medium text-[#1C1A17] flex items-center gap-1.5 mb-1">
+                    <MapPin className="w-3.5 h-3.5 text-[#34D399]" />
+                    <span>Pune HQ <span className="text-[9px] bg-[#E8F3EB] text-[#2F6B3D] font-bold px-1.5 py-0.5 rounded-full uppercase">Operational</span></span>
+                  </div>
+                  <p className="text-[11px]">Cyber City Tech Park, Baner, Pune, MH 411045, India</p>
+                </div>
+                <div>
+                  <div className="font-serif font-medium text-[#1C1A17] flex items-center gap-1.5 mb-1">
+                    <MapPin className="w-3.5 h-3.5 text-[#8C6D46]" />
+                    <span>Uttarakhand Sanctuary</span>
+                  </div>
+                  <p className="text-[11px]">Garhwal Range, Rishikesh, Uttarakhand 249201, India</p>
+                </div>
+                <div>
+                  <div className="font-serif font-medium text-[#1C1A17] flex items-center gap-1.5 mb-1">
+                    <MapPin className="w-3.5 h-3.5 text-[#34D399]" />
+                    <span>Kanpur Bio-Park <span className="text-[9px] bg-[#E8F3EB] text-[#2F6B3D] font-bold px-1.5 py-0.5 rounded-full uppercase">Operational</span></span>
+                  </div>
+                  <p className="text-[11px]">cGMP Diagnostics & Synthesis Hub, Kanpur, UP 208001, India</p>
                 </div>
                 <div>
                   <div className="font-serif font-medium text-[#1C1A17] flex items-center gap-1.5 mb-1">

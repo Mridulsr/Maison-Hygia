@@ -1,16 +1,18 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { 
   Sparkles, ShoppingBag, Layers, Activity, RotateCcw, User, Award, 
-  FlaskConical, Building2, ChevronLeft, ChevronRight, ShieldCheck 
+  FlaskConical, Building2, ChevronLeft, ChevronRight, ShieldCheck,
+  Server, MessageSquare, Terminal
 } from 'lucide-react';
 import { Cart } from '../types';
 
 interface NavbarProps {
-  activeTab: 'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale' | 'login';
-  setActiveTab: (tab: 'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale' | 'login') => void;
+  activeTab: 'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale' | 'backend' | 'login';
+  setActiveTab: (tab: 'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale' | 'backend' | 'login') => void;
   cart: Cart;
   onOpenCart: () => void;
   onOpenAdvisor: () => void;
+  onOpenChatbot?: () => void;
   onResetCatalog: () => void;
   onOpenAuth: () => void;
   onOpenStory: () => void;
@@ -24,6 +26,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   cart,
   onOpenCart,
   onOpenAdvisor,
+  onOpenChatbot,
   onResetCatalog,
   onOpenAuth,
   onOpenStory,
@@ -71,9 +74,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span className="text-[#8C6D46]">•</span>
             <span>NEW YORK</span>
             <span className="text-[#8C6D46]">•</span>
-            <span>PUNE HQ</span>
+            <span className="text-[#FAF8F5] font-semibold flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] inline-block animate-pulse"></span>
+              PUNE HQ (OPERATIONAL)
+            </span>
             <span className="text-[#8C6D46]">•</span>
             <span>UTTARAKHAND</span>
+            <span className="text-[#8C6D46]">•</span>
+            <span className="text-[#FAF8F5] font-semibold flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] inline-block animate-pulse"></span>
+              KANPUR (OPERATIONAL)
+            </span>
           </div>
 
           {/* Centered Highlights & Promo */}
@@ -125,8 +136,23 @@ export const Navbar: React.FC<NavbarProps> = ({
             </span>
           </button>
 
-          {/* Quick Actions (Arch Deck, 100k Scale, Shopping Bag) */}
+          {/* Quick Actions (Arch Deck, 100k Scale, Backend API, Shopping Bag) */}
           <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              onClick={() => {
+                setActiveTab('backend');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono tracking-wider uppercase transition-all cursor-pointer border ${
+                activeTab === 'backend'
+                  ? 'bg-[#1C1A17] text-[#FAF8F5] border-[#1C1A17] shadow-sm'
+                  : 'bg-[#FAF8F5] text-[#1C1A17] border-[#C5A880] hover:bg-[#1C1A17] hover:text-[#FAF8F5]'
+              }`}
+            >
+              <Server className="w-3.5 h-3.5 text-[#C5A880]" />
+              <span>Live Backend</span>
+            </button>
+
             <button
               onClick={() => {
                 setActiveTab('architecture');
@@ -336,7 +362,23 @@ export const Navbar: React.FC<NavbarProps> = ({
               Contact
             </button>
 
-            {/* 11. Join • 50% Off */}
+            {/* 11. Backend API Hub */}
+            <button
+              onClick={() => {
+                setActiveTab('backend');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`px-3.5 py-1.5 rounded-full transition-all cursor-pointer flex items-center gap-1.5 shrink-0 border ${
+                activeTab === 'backend'
+                  ? 'bg-[#1C1A17] text-[#FAF8F5] border-[#1C1A17] font-semibold shadow-xs'
+                  : 'bg-[#FAF8F5] text-[#1C1A17] border-[#C5A880] hover:bg-[#1C1A17] hover:text-[#FAF8F5]'
+              }`}
+            >
+              <Server className="w-3.5 h-3.5 text-[#C5A880]" />
+              <span>Backend API</span>
+            </button>
+
+            {/* 12. Join • 50% Off */}
             <button
               onClick={onOpenAuth}
               className="px-3.5 py-1.5 rounded-full bg-[#FAF8F5] border border-[#D5CEBF] hover:border-[#1C1A17] text-[#1C1A17] font-semibold transition-all cursor-pointer shrink-0 flex items-center gap-1.5 shadow-2xs"
@@ -345,7 +387,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span>Join • 50% Off</span>
             </button>
 
-            {/* 12. AI Routine */}
+            {/* 13. AI Routine */}
             <button
               onClick={onOpenAdvisor}
               className="px-4 py-1.5 rounded-full bg-[#C5A880] hover:bg-[#B3956E] text-[#1C1A17] font-bold tracking-wider transition-all shadow-sm cursor-pointer shrink-0 flex items-center gap-1.5"
@@ -353,6 +395,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Sparkles className="w-3.5 h-3.5 text-[#1C1A17]" />
               <span>AI Routine</span>
             </button>
+
+            {/* 14. AI Chatbot Trigger */}
+            {onOpenChatbot && (
+              <button
+                onClick={onOpenChatbot}
+                className="px-3.5 py-1.5 rounded-full bg-[#1C1A17] hover:bg-[#332F2B] text-[#FAF8F5] font-semibold tracking-wider transition-all shadow-sm cursor-pointer shrink-0 flex items-center gap-1.5 border border-[#C5A880]"
+              >
+                <MessageSquare className="w-3.5 h-3.5 text-[#C5A880]" />
+                <span>AI Chatbot</span>
+              </button>
+            )}
           </div>
 
           {/* Right Gradient Fade */}

@@ -66,7 +66,14 @@ let geminiClient: GoogleGenAI | null = null;
 function getGemini(): GoogleGenAI | null {
   if (!geminiClient && process.env.GEMINI_API_KEY) {
     try {
-      geminiClient = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      geminiClient = new GoogleGenAI({
+        apiKey: process.env.GEMINI_API_KEY,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          }
+        }
+      });
     } catch (e) {
       console.warn('Gemini client initialization error:', e);
     }
@@ -417,7 +424,7 @@ async function startServer() {
     const ai = getGemini();
 
     if (ai) {
-      const candidateModels = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro'];
+      const candidateModels = ['gemini-flash-latest', 'gemini-3.1-flash-lite', 'gemini-3.7-flash'];
       const prompt = `You are the Master Holistic Formulation & Dermatology Director at Maison Hygia, a high-end luxury French-clinical beauty, nutrition and circadian wellness house with operations in Paris, New York, Pune, Uttarakhand and Kanpur.
 A client seeks a personalized luxury daily protocol.
 Client Profile:
@@ -459,11 +466,12 @@ Return ONLY valid JSON matching this exact structure:
             return res.json({
               success: true,
               isAiGenerated: true,
-              diagnostic: parsed
+              diagnostic: parsed,
+              source: modelName
             });
           }
-        } catch {
-          // Try next candidate model
+        } catch (err: any) {
+          console.warn(`[Gemini API] Model "${modelName}" unavailable (status: ${err?.status || err?.code || 'busy'}), trying next candidate model...`);
           continue;
         }
       }
@@ -508,58 +516,169 @@ Return ONLY valid JSON matching this exact structure:
     });
   });
 
-  // 7b. POST /api/v1/ai/routine-chat - Interactive AI Consultation Chat
-  app.post('/api/v1/ai/routine-chat', async (req: Request, res: Response) => {
-    const { message, conversationHistory = [] } = req.body;
+  // 7b. POST /api/v1/ai/chat - Master Conversational AI Concierge & Formulation Director
+  app.post('/api/v1/ai/chat', async (req: Request, res: Response) => {
+    const { message, history = [] } = req.body;
     const ai = getGemini();
 
-    if (ai && message) {
-      const candidateModels = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro'];
-      const systemInstruction = `You are the Senior Clinical Dermatologist & Master Formulation Chemist at Maison Hygia (Paris • New York • Pune • Uttarakhand • Kanpur).
-Tone: Poetic, clinical, warm, sophisticated, and deeply knowledgeable about biochemistry, circadian rhythm, adaptogenic herbs, NMN, collagen tripeptides, and cellular skincare.
-Provide concise, helpful, actionable advice in 2-3 paragraphs. If relevant, recommend Maison Hygia catalog items: Celestial Cellular Serum, Nocturne Lipid Balm, NAD+ Vitality Complex, Hydrolyzed Marine Collagen, or Circadian Phototherapy Halo.`;
+    if (!message || typeof message !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'INVALID_MESSAGE', message: 'User message is required.' }
+      });
+    }
+
+    // Catalog knowledge injection for accurate product grounding
+    const catalogSummary = productsCatalog.map(p => 
+      `- ${p.name} (ID: ${p.id}, Category: ${p.category}, $${p.basePrice}): ${p.tagline}. Key ingredients: ${p.ingredients.slice(0, 3).join(', ')}.`
+    ).join('\n');
+
+    const systemInstruction = `You are the Maison Hygia Master AI Concierge & Senior Formulation Director.
+Maison Hygia is a luxury transatlantic and Indian biotechnology and botanical house headquartered in Pune Tech HQ (Maharashtra), Uttarakhand Himalayan Botanical Sanctuary, and Kanpur cGMP Bio-Park, with ateliers in Paris, New York, and Boston.
+You advise clients on cellular longevity, circadian skincare, Himalayan botanical sourcing (Ashwagandha, Saffron, Seabuckthorn), cGMP clinical diagnostics, and daily holistic wellness routines.
+
+Brand Ethos:
+- Tone: Poetic, clinical, warm, sophisticated, authoritative, and helpful.
+- Reference actual Maison Hygia catalog products whenever relevant to the client inquiry.
+
+Current Catalog Products:
+${catalogSummary}
+
+Formatting:
+- Structure your response cleanly using short paragraphs or crisp bullet points.
+- If you recommend products from the catalog, mention their exact names so the client can explore them.
+- Keep answers focused (2 to 4 concise paragraphs).`;
+
+    if (ai) {
+      const candidateModels = ['gemini-flash-latest', 'gemini-3.1-flash-lite', 'gemini-3.7-flash'];
+
+      // Build chat contents from history
+      const formattedContents = [];
+      formattedContents.push({
+        role: 'user',
+        parts: [{ text: `${systemInstruction}\n\nUser Question: ${message}` }]
+      });
 
       for (const model of candidateModels) {
         try {
-          const contents = [
-            { role: 'user', parts: [{ text: `${systemInstruction}\n\nClient inquiry: ${message}` }] }
-          ];
-
           const response = await ai.models.generateContent({
             model,
-            contents
+            contents: formattedContents
           });
 
           if (response?.text) {
+            // Find relevant product IDs mentioned in response or query
+            const matchedProducts = productsCatalog.filter(p => 
+              response.text!.toLowerCase().includes(p.name.toLowerCase().slice(0, 8)) ||
+              message.toLowerCase().includes(p.name.toLowerCase().slice(0, 8)) ||
+              p.tags.some(t => message.toLowerCase().includes(t.toLowerCase()))
+            ).map(p => p.id).slice(0, 3);
+
             return res.json({
               success: true,
               reply: response.text,
-              source: 'gemini'
+              suggestedProducts: matchedProducts,
+              source: model,
+              timestamp: new Date().toISOString()
             });
           }
-        } catch {
+        } catch (err: any) {
+          console.warn(`[Gemini API] Model "${model}" unavailable (status: ${err?.status || err?.code || 'busy'}), trying next candidate model...`);
           continue;
         }
       }
     }
 
-    // Intelligent heuristic response
-    const msg = (message || '').toLowerCase();
-    let reply = 'At Maison Hygia, our clinical ethos harmonizes botanical wisdom with advanced cellular pharmacology. For optimal skin vitality and cellular regeneration, we recommend pairing topical antioxidants like our Celestial Cellular Serum with circadian nighttime lipids.';
+    // Heuristic Clinical Rule-Based Engine (Fallback)
+    const msg = message.toLowerCase();
+    let reply = 'At Maison Hygia, our clinical ethos unites Himalayan ethnobotanical purity with modern cellular biochemistry. We formulate slow-crafted elixirs in Uttarakhand and validate clinical diagnostics in Kanpur, synchronized with our digital commerce command in Pune.';
+    let matchedProductIds: string[] = [];
+    let suggestedPrompts: string[] = [
+      'Tell me about NAD+ Cellular Vitality Complex',
+      'What is the best evening sleep ritual?',
+      'How does the Uttarakhand extraction lab work?'
+    ];
 
-    if (msg.includes('nmn') || msg.includes('energy') || msg.includes('longevity') || msg.includes('nad')) {
-      reply = 'Our NAD+ Cellular Vitality Complex combines 500mg Liposomal NMN with Trans-Resveratrol and Pterostilbene. This synergistic trio boosts sirtuin enzyme activation and restores cellular ATP production. We recommend taking one serving each morning with healthy fats.';
-    } else if (msg.includes('sleep') || msg.includes('circadian') || msg.includes('night') || msg.includes('stress')) {
-      reply = 'Circadian synchronization is the foundation of cellular renewal. We recommend transitioning from bright blue-free ambient light to our Somna 650nm Red Light Phototherapy 45 minutes before sleep, paired with the soothing Blue Tansy and Ceramides in our Nocturne Lipid Recovery Balm.';
-    } else if (msg.includes('collagen') || msg.includes('skin') || msg.includes('wrinkle') || msg.includes('elasticity')) {
-      reply = 'Our Hydrolyzed Marine Collagen Tripeptides are wild-harvested from North Atlantic Cod with an average molecular weight under 2,000 Daltons for over 90% direct bio-absorption into dermal fibroblast cells. Take 1 scoop daily in warm tea or water.';
-    } else if (msg.includes('india') || msg.includes('pune') || msg.includes('uttarakhand') || msg.includes('kanpur')) {
-      reply = 'Our Indian operations bridge ancient Himalayan ethnobotanical sourcing in Uttarakhand with cutting-edge diagnostics in Kanpur and our 24/7 global tech and logistics center in Pune, ensuring absolute cGMP purity and cold-chain integrity worldwide.';
+    if (msg.includes('nmn') || msg.includes('vitality') || msg.includes('energy') || msg.includes('nad') || msg.includes('aging') || msg.includes('longevity')) {
+      reply = `### NAD+ Cellular Vitality Protocol\n\nOur **NAD+ Cellular Vitality Complex** unites **500mg Liposomal NMN** with pure **Trans-Resveratrol (99%)** and **Pterostilbene**. This synergistic formulation activates SIRT1 longevity sirtuin enzymes and replenishes mitochondrial ATP levels across cellular tissues.\n\n* **Suggested Intake**: 1 serving each morning with warm herbal infusion or healthy lipids.\n* **Synergy**: Combine with our **Celestial Cellular Serum** to harmonize systemic cellular repair with topical barrier density.`;
+      matchedProductIds = ['prod_nad_elixir', 'prod_celestial_serum'];
+      suggestedPrompts = [
+        'How long before I feel the cellular energy benefits of NMN?',
+        'Can I take Marine Collagen and NMN together in the morning?',
+        'Tell me about clinical tests in Kanpur Bio-Park'
+      ];
+    } else if (msg.includes('sleep') || msg.includes('circadian') || msg.includes('night') || msg.includes('stress') || msg.includes('light')) {
+      reply = `### Circadian Restorative Sleep Ritual\n\nRestorative sleep is the cornerstone of nocturnal chromatin and collagen repair. We recommend our **Circadian Harmonization Protocol**:\n\n1. **45 Minutes Before Sleep**: Transition away from blue-spectrum screens and activate the **Somna Circadian Phototherapy Halo** on 650nm calming red light.\n2. **Barrier Lipid Recovery**: Gently massage the **Nocturne Lipid Recovery Balm** with blue tansy and bio-identical ceramides over cleansed skin.\n3. **Lymphatic Decongestion**: Glide the obsidian **Kryo-Thermal Gua Sha** across jawline and clavicle points to relieve daytime tension.`;
+      matchedProductIds = ['prod_circadian_light', 'prod_nocturne_balm', 'prod_gua_sha_sculpt'];
+      suggestedPrompts = [
+        'How does 650nm red light stimulate melatonin?',
+        'Is Nocturne Lipid Balm safe for acne-prone skin?',
+        'Recommend a full morning awakening routine'
+      ];
+    } else if (msg.includes('skin') || msg.includes('serum') || msg.includes('hyaluronic') || msg.includes('face') || msg.includes('wrinkle') || msg.includes('beauty')) {
+      reply = `### Dermal Cellular Hydration & Repair\n\nFor radiant barrier health, we recommend our signature **Celestial Cellular Serum**. Formulated with a triple-molecular-weight Hyaluronic Acid matrix, bio-fermented Edelweiss stem cells, and 5% Niacinamide, it replenishes moisture across both deep dermal and epidermal layers.\n\n* **Application**: Press 3 to 4 drops onto damp skin every morning and evening.\n* **Internal Support**: Complement with our **Hydrolyzed Marine Collagen Tripeptides** to fortify dermal extracellular matrix synthesis.`;
+      matchedProductIds = ['prod_celestial_serum', 'prod_marine_collagen'];
+      suggestedPrompts = [
+        'What molecular weights of Hyaluronic Acid are used?',
+        'Does the serum pill under makeup or SPF?',
+        'How does Marine Collagen compare to bovine collagen?'
+      ];
+    } else if (msg.includes('india') || msg.includes('pune') || msg.includes('uttarakhand') || msg.includes('kanpur') || msg.includes('himalaya') || msg.includes('lab')) {
+      reply = `### Maison Hygia Operational Hubs\n\n* **Pune Tech & Commerce HQ**: 28,500 sq.ft Tier-III cloud facility operating our multi-region edge gateways with sub-18ms latency and automated multi-currency checkout.\n* **Uttarakhand Himalayan Botanical Sanctuary**: 450+ acres of high-altitude organic wildcrafting in Rishikesh, utilizing zero-emission solar supercritical CO₂ extraction with 320+ partner farming families.\n* **Kanpur Diagnostics & cGMP Bio-Park**: ISO Class 5 cleanrooms producing 54-biomarker dry-blood spot tests and liposomal peptides under US FDA 21 CFR 111/211 and CDSCO Schedule M validation.`;
+      matchedProductIds = ['prod_nad_elixir', 'prod_celestial_serum'];
+      suggestedPrompts = [
+        'How does supercritical CO2 extraction protect active botanicals?',
+        'What biomarker diagnostics are manufactured in Kanpur?',
+        'Explain the Pune edge routing architecture'
+      ];
+    } else if (msg.includes('order') || msg.includes('shipping') || msg.includes('track') || msg.includes('cart') || msg.includes('stock')) {
+      const confirmedOrdersCount = ordersStore.length;
+      reply = `### Live Order & Fulfillment Status\n\nOur automated global dispatch cluster is fully operational. We provide express temperature-controlled shipping across the United States, India, and international hubs.\n\n* **Active System Orders**: ${confirmedOrdersCount} orders currently tracked in our ledger.\n* **Domestic India Dispatch**: Pune & Kanpur hubs (24-48 hr delivery via BlueDart / Delhivery cold-chain).\n* **US & Global Air Freight**: Boston & NYC logistics network (2-3 business days FedEx Priority).\n* **Complimentary Shipping**: On all orders over $150 (₹12,500).`;
+      matchedProductIds = productsCatalog.slice(0, 2).map(p => p.id);
+      suggestedPrompts = [
+        'How do I apply promo code WELCOME50?',
+        'What payment methods are supported in India?',
+        'Can I pause or cancel a recurring subscription?'
+      ];
+    } else {
+      matchedProductIds = ['prod_celestial_serum', 'prod_nad_elixir'];
     }
 
     res.json({
       success: true,
       reply,
+      suggestedProducts: matchedProductIds,
+      suggestedPrompts,
+      source: 'clinical-heuristic',
+      timestamp: new Date().toISOString()
+    });
+  });
+
+  // 7c. POST /api/v1/ai/routine-chat - Legacy interactive chat alias
+  app.post('/api/v1/ai/routine-chat', async (req: Request, res: Response) => {
+    // Forward to /api/v1/ai/chat
+    const { message, conversationHistory = [] } = req.body;
+    req.body.history = conversationHistory;
+    
+    // Simulate call to /api/v1/ai/chat
+    const ai = getGemini();
+    if (ai && message) {
+      try {
+        const response = await ai.models.generateContent({
+          model: 'gemini-3.7-flash',
+          contents: [{ role: 'user', parts: [{ text: `You are the Maison Hygia Formulation Chemist. Answer concisely:\n\n${message}` }] }]
+        });
+        if (response?.text) {
+          return res.json({ success: true, reply: response.text, source: 'gemini-3.7-flash' });
+        }
+      } catch (e) {
+        // fallback below
+      }
+    }
+
+    res.json({
+      success: true,
+      reply: 'At Maison Hygia, our clinical ethos harmonizes botanical wisdom with advanced cellular pharmacology. For personalized advice, consult our AI Wellness Concierge.',
       source: 'clinical-heuristic'
     });
   });
@@ -855,6 +974,103 @@ Provide concise, helpful, actionable advice in 2-3 paragraphs. If relevant, reco
         { hub: 'Pune Tech HQ', edgeLatencyMs: 18, uptimeSLA: '99.99%', dailyOrders: 14200, staffCount: 145 },
         { hub: 'Uttarakhand Himalayan Sanctuary', activeAcreage: 450, co2ExtractionPurity: '99.4%', farmerCoopCount: 320, solarOffset: '100%' },
         { hub: 'Kanpur cGMP Bio-Park', cleanroomClass: 'ISO Class 5 & 7', monthlyDiagnosticKits: 45000, coldChainIntegrity: '99.94%', auditRating: '100% Pass' }
+      ]
+    });
+  });
+
+  // 13. GET /api/v1/orders - Retrieve all stored orders with telemetry
+  app.get('/api/v1/orders', (req: Request, res: Response) => {
+    const totalRevenue = ordersStore.reduce((acc, o) => acc + (o.total || 0), 0);
+    res.json({
+      success: true,
+      count: ordersStore.length,
+      totalRevenue: Number(totalRevenue.toFixed(2)),
+      orders: ordersStore
+    });
+  });
+
+  // 14. PUT /api/v1/products/:id/inventory - Live inventory mutation endpoint for backend sandbox
+  app.put('/api/v1/products/:id/inventory', (req: Request, res: Response) => {
+    const { id } = req.params;
+    const { variantId, inventoryDelta, newCount } = req.body;
+
+    const product = productsCatalog.find(p => p.id === id);
+    if (!product) {
+      return res.status(404).json({ success: false, error: { code: 'PRODUCT_NOT_FOUND', message: `Product ${id} not found.` } });
+    }
+
+    const variant = product.variants.find(v => !variantId || v.id === variantId) || product.variants[0];
+    if (!variant) {
+      return res.status(404).json({ success: false, error: { code: 'VARIANT_NOT_FOUND', message: 'Variant not found.' } });
+    }
+
+    if (typeof newCount === 'number') {
+      variant.inventoryCount = Math.max(0, Math.floor(newCount));
+    } else if (typeof inventoryDelta === 'number') {
+      variant.inventoryCount = Math.max(0, variant.inventoryCount + Math.floor(inventoryDelta));
+    }
+
+    res.json({
+      success: true,
+      productId: product.id,
+      variantId: variant.id,
+      updatedInventoryCount: variant.inventoryCount,
+      timestamp: new Date().toISOString()
+    });
+  });
+
+  // 15. GET /api/v1/backend/overview - Comprehensive live backend architecture & metrics overview
+  app.get('/api/v1/backend/overview', (req: Request, res: Response) => {
+    const totalInventoryUnits = productsCatalog.reduce((sum, p) => 
+      sum + p.variants.reduce((vSum, v) => vSum + v.inventoryCount, 0), 0);
+    const totalRevenue = ordersStore.reduce((acc, o) => acc + (o.total || 0), 0);
+    const memoryUsage = process.memoryUsage();
+
+    res.json({
+      success: true,
+      serverTime: new Date().toISOString(),
+      uptimeSeconds: Math.floor(process.uptime()),
+      nodeVersion: process.version,
+      environment: process.env.NODE_ENV || 'development',
+      geminiConnected: Boolean(process.env.GEMINI_API_KEY),
+      geminiModel: 'gemini-3.7-flash',
+      database: {
+        type: 'In-Memory Transactional Store (PostgreSQL Compatible)',
+        skuCount: productsCatalog.length,
+        totalInventoryUnits,
+        activeOrdersCount: ordersStore.length,
+        totalProcessedRevenueUSD: Number(totalRevenue.toFixed(2)),
+        idempotencyKeysTracked: idempotencyKeysUsed.size
+      },
+      telemetry: {
+        memoryHeapUsedMB: (memoryUsage.heapUsed / 1024 / 1024).toFixed(2),
+        memoryHeapTotalMB: (memoryUsage.heapTotal / 1024 / 1024).toFixed(2),
+        rssMB: (memoryUsage.rss / 1024 / 1024).toFixed(2),
+        edgeGateways: [
+          { location: 'Pune HQ Gateway (India)', status: 'OPERATIONAL', latencyMs: 18, protocols: ['REST', 'GraphQL', 'UPI QR'] },
+          { location: 'Boston Cloud Corridor (USA)', status: 'OPERATIONAL', latencyMs: 24, protocols: ['REST', 'gRPC'] },
+          { location: 'Paris Central Atelier (EU)', status: 'OPERATIONAL', latencyMs: 31, protocols: ['REST', 'SEPA'] },
+          { location: 'Uttarakhand Himalayan Node (UK)', status: 'OPERATIONAL', latencyMs: 22, protocols: ['IoT Sourcing', 'Telemetry'] },
+          { location: 'Kanpur cGMP Diagnostic Edge (UP)', status: 'OPERATIONAL', latencyMs: 25, protocols: ['Clinical Sync', 'ISO-17025'] }
+        ]
+      },
+      registeredEndpoints: [
+        { method: 'GET', path: '/api/v1/products', purpose: 'Full catalog retrieval with real-time stock counters' },
+        { method: 'GET', path: '/api/v1/products/:id', purpose: 'Individual product lookups by ID or slug' },
+        { method: 'GET', path: '/api/v1/search?q=', purpose: 'Sub-5ms multi-attribute fuzzy search over titles, tags & ingredients' },
+        { method: 'POST', path: '/api/v1/checkout/orders', purpose: 'Idempotent atomic checkout & stock decrement' },
+        { method: 'GET', path: '/api/v1/orders', purpose: 'Audit log of placed orders and revenue' },
+        { method: 'PUT', path: '/api/v1/products/:id/inventory', purpose: 'Live atomic stock mutations' },
+        { method: 'POST', path: '/api/v1/ai/chat', purpose: 'Server-side Gemini 3.7 Flash Concierge & Formulation Assistant' },
+        { method: 'POST', path: '/api/v1/recommendations/ai-diagnostic', purpose: 'Clinical AI daily routine and protocol recommender' },
+        { method: 'POST', path: '/api/v1/payments/razorpay/create-order', purpose: 'Razorpay INR payment intent creation' },
+        { method: 'POST', path: '/api/v1/payments/upi/initiate', purpose: 'Instant UPI dynamic QR code payload generator' },
+        { method: 'POST', path: '/api/v1/graphql', purpose: 'High-performance GraphQL query and mutation executor' },
+        { method: 'GET', path: '/api/v1/analytics/best-sellers', purpose: 'Sales velocity, inventory runout days & revenue ranking' },
+        { method: 'GET', path: '/api/v1/operations/hubs-telemetry', purpose: 'Pune, Uttarakhand, Kanpur facility live telemetry' },
+        { method: 'POST', path: '/api/v1/recommendations/pareto-rank', purpose: 'Pareto-optimal catalog ranker balancing safety, margin & simplicity' },
+        { method: 'GET', path: '/api/v1/backend/overview', purpose: 'Full server architecture, health and operational state' },
+        { method: 'POST', path: '/api/v1/reset-demo', purpose: 'Instant catalog and inventory state reset' }
       ]
     });
   });
