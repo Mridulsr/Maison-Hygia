@@ -11,7 +11,7 @@ interface GlobalSearchModalProps {
   products: Product[];
   onSelectProduct: (product: Product) => void;
   onAddToCart: (product: Product, variant: ProductVariant, isSubscription: boolean) => void;
-  onNavigateToTab: (tab: 'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale' | 'account') => void;
+  onNavigateToTab: (tab: 'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale' | 'backend' | 'login' | 'logout') => void;
   onOpenAdvisor: () => void;
   onOpenAuth: () => void;
 }
@@ -27,7 +27,7 @@ interface SearchResultItem {
   badge?: string;
   price?: number;
   productRef?: Product;
-  navTab?: 'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale' | 'account';
+  navTab?: 'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale' | 'backend' | 'login' | 'logout';
   actionType: 'open_product' | 'navigate' | 'open_advisor' | 'open_auth';
   details?: string;
 }
@@ -123,11 +123,31 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     {
       id: 'sec_account',
       type: 'section',
-      title: 'VIP Member Portal & 50% Off Welcome',
-      subtitle: 'Sign in, register account, manage orders, and unlock member rewards',
-      categoryName: 'Member Portal',
+      title: 'Client Sign In & VIP Registration (50% Off)',
+      subtitle: 'Sign in to your client account, unlock member rewards, and manage orders',
+      categoryName: 'Authentication',
       badge: '50% Off VIP',
-      navTab: 'account',
+      navTab: 'login',
+      actionType: 'navigate'
+    },
+    {
+      id: 'sec_logout',
+      type: 'section',
+      title: 'Sign Out & End Session (Log Out)',
+      subtitle: 'Securely terminate active session, revoke tokens, and switch to guest mode',
+      categoryName: 'Authentication',
+      badge: 'Security',
+      navTab: 'logout',
+      actionType: 'navigate'
+    },
+    {
+      id: 'sec_backend',
+      type: 'section',
+      title: 'Live Backend & API Integration Hub',
+      subtitle: 'Real-time REST endpoints, PayPal.me auto-settlement, and stock diagnostics',
+      categoryName: 'Backend & APIs',
+      badge: 'Live Express',
+      navTab: 'backend',
       actionType: 'navigate'
     },
     {

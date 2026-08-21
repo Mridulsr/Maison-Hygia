@@ -15,18 +15,21 @@ import { IndiaGlobalOperations } from './components/IndiaGlobalOperations';
 import { BrandEcosystemView } from './components/BrandEcosystemView';
 import { BackendIntegrationSection } from './components/BackendIntegrationSection';
 import { AiChatbot } from './components/AiChatbot';
+import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { Login } from './pages/Login';
+import { Logout } from './pages/Logout';
 import { INITIAL_PRODUCTS } from './data/catalog';
 import { Product, ProductVariant, Cart, CartItem, Order } from './types';
 import { Sparkles, Check, ShoppingBag } from 'lucide-react';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale' | 'backend' | 'login'>('storefront');
+  const [activeTab, setActiveTab] = useState<'storefront' | 'bestsellers' | 'pharmaceuticals' | 'operations' | 'ecosystem' | 'architecture' | 'scale' | 'backend' | 'login' | 'logout'>('storefront');
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   
   // Modals & Drawers
+  const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [isAdvisorOpen, setIsAdvisorOpen] = useState<boolean>(false);
   const [isChatbotOpen, setIsChatbotOpen] = useState<boolean>(false);
@@ -68,16 +71,40 @@ export default function App() {
     fetchProducts();
     if (window.location.pathname === '/login') {
       setActiveTab('login');
+    } else if (window.location.pathname === '/logout') {
+      setActiveTab('logout');
     }
+
     const handlePopState = () => {
       if (window.location.pathname === '/login') {
         setActiveTab('login');
+      } else if (window.location.pathname === '/logout') {
+        setActiveTab('logout');
       } else if (window.location.pathname === '/') {
         setActiveTab('storefront');
       }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Global Keyboard Shortcut Listener for Overall Search (⌘K / Ctrl+K / '/')
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Cmd+K or Ctrl+K
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen(prev => !prev);
+      }
+      // '/' when not actively focused in an input/textarea
+      if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) {
+        e.preventDefault();
+        setIsSearchOpen(true);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   const showToast = (msg: string) => {
@@ -263,6 +290,30 @@ export default function App() {
     );
   }
 
+  if (activeTab === 'logout') {
+    return (
+      <Logout
+        user={user}
+        onConfirmLogout={() => {
+          setUser(null);
+          showToast('Session terminated. You have been securely logged out.');
+        }}
+        onNavigateHome={() => {
+          setActiveTab('storefront');
+          window.history.pushState(null, '', '/');
+        }}
+        onNavigateLogin={() => {
+          setActiveTab('login');
+          window.history.pushState(null, '', '/login');
+        }}
+        onNavigateBestSellers={() => {
+          setActiveTab('bestsellers');
+          window.history.pushState(null, '', '/');
+        }}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#1C1A17] flex flex-col font-sans selection:bg-[#C5A880] selection:text-[#1C1A17]">
       {/* Navigation */}
@@ -272,18 +323,26 @@ export default function App() {
           setActiveTab(tab);
           if (tab === 'login') {
             window.history.pushState(null, '', '/login');
+          } else if (tab === 'logout') {
+            window.history.pushState(null, '', '/logout');
           } else {
             window.history.pushState(null, '', '/');
           }
         }}
         cart={cart}
+        user={user}
         onOpenCart={() => setIsCartOpen(true)}
         onOpenAdvisor={() => setIsAdvisorOpen(true)}
         onOpenChatbot={() => setIsChatbotOpen(true)}
+        onOpenSearch={() => setIsSearchOpen(true)}
         onResetCatalog={handleResetCatalog}
         onOpenAuth={() => {
           setActiveTab('login');
           window.history.pushState(null, '', '/login');
+        }}
+        onNavigateLogout={() => {
+          setActiveTab('logout');
+          window.history.pushState(null, '', '/logout');
         }}
         onOpenStory={() => {
           setStoryModalTab('story');
@@ -478,6 +537,31 @@ export default function App() {
         onClose={() => setIsAdvisorOpen(false)}
         products={products}
         onAddRegimenToCart={handleAddRegimenToCart}
+      />
+
+      {/* Global Overall Search Engine Modal */}
+      <GlobalSearchModal
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        products={products}
+        onSelectProduct={prod => setSelectedProduct(prod)}
+        onAddToCart={handleAddToCart}
+        onNavigateToTab={(tab) => {
+          setActiveTab(tab);
+          if (tab === 'login') {
+            window.history.pushState(null, '', '/login');
+          } else if (tab === 'logout') {
+            window.history.pushState(null, '', '/logout');
+          } else {
+            window.history.pushState(null, '', '/');
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenAdvisor={() => setIsAdvisorOpen(true)}
+        onOpenAuth={() => {
+          setActiveTab('login');
+          window.history.pushState(null, '', '/login');
+        }}
       />
     </div>
   );
