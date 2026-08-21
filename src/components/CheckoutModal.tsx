@@ -138,6 +138,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           body: JSON.stringify({ amount: cart.total, currency: 'USD' })
         });
         const ppData = await ppRes.json();
+        
+        if (ppData.payment_link) {
+          window.open(ppData.payment_link, '_blank');
+        }
+
         paymentMethodMeta = {
           brand: 'PayPal Express',
           last4: ppData.id?.slice(-4) || 'PAYP'

@@ -766,7 +766,8 @@ Formatting:
         currency_code: currency,
         value: amount.toFixed(2)
       },
-      merchant_id: 'MH-PAYPAL-CORP-99'
+      merchant_id: 'MH-PAYPAL-CORP-99',
+      payment_link: `https://paypal.me/MridulRajput30/${amount.toFixed(2)}`
     });
   });
 
