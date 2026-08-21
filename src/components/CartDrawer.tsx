@@ -253,18 +253,30 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 </div>
               </div>
 
-              {/* Checkout Button */}
-              <button
-                onClick={onProceedToCheckout}
-                className="w-full bg-[#1C1A17] hover:bg-[#33302B] text-[#FAF8F5] py-3.5 rounded-2xl text-xs font-semibold tracking-widest uppercase transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg hover:shadow-xl"
-              >
-                <span>Proceed to 1-Click Checkout</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+              {/* Checkout Buttons */}
+              <div className="space-y-2">
+                <button
+                  onClick={onProceedToCheckout}
+                  className="w-full bg-[#1C1A17] hover:bg-[#33302B] text-[#FAF8F5] py-3.5 rounded-2xl text-xs font-semibold tracking-widest uppercase transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg hover:shadow-xl"
+                >
+                  <span>Standard Multi-Gateway Checkout</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+
+                <button
+                  onClick={onProceedToCheckout}
+                  className="w-full bg-[#FFC439] hover:bg-[#F2BA36] text-[#003087] py-3 rounded-2xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm hover:shadow-md"
+                >
+                  <span className="font-serif italic font-extrabold text-sm tracking-tight">
+                    Pay<span className="text-[#0079C1]">Pal</span>
+                  </span>
+                  <span className="text-[11px] font-bold text-[#003087]">Express & Pay in 4</span>
+                </button>
+              </div>
 
               <div className="flex items-center justify-center gap-2 text-[10px] text-[#7A7265]">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#8C6D46]" />
-                <span>PCI-DSS Level 1 Encrypted • Stripe Payment Engine</span>
+                <span>PCI-DSS SAQ-A • PayPal Express • Razorpay • UPI & Wire</span>
               </div>
             </div>
           )}

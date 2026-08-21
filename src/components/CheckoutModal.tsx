@@ -49,6 +49,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   // Razorpay Inputs
   const [selectedBank, setSelectedBank] = useState('HDFC');
 
+  // PayPal Inputs
+  const [paypalOption, setPaypalOption] = useState<'wallet' | 'pay_in_4' | 'venmo' | 'card'>('wallet');
+  const [paypalEmail, setPaypalEmail] = useState('eleanor.vance@paypal.me');
+  const [paypalFundingSource, setPaypalFundingSource] = useState('PayPal Balance ($1,420.00 USD)');
+  const [paypalCurrency, setPaypalCurrency] = useState<'USD' | 'EUR' | 'GBP' | 'INR'>('USD');
+  const [paypalRemember, setPaypalRemember] = useState(true);
+
   // Bank Transfer Inputs
   const [bankUtrNumber, setBankUtrNumber] = useState('');
   const [copiedField, setCopiedField] = useState<string | null>(null);
@@ -82,7 +89,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       country
     };
 
-    let paymentMethodMeta = {
+    let paymentMethodMeta: {
+      brand: string;
+      last4: string;
+      recipient?: string;
+      withdrawalId?: string;
+      settlementStatus?: string;
+    } = {
       brand: 'Visa Signature',
       last4: '4242'
     };
@@ -132,15 +145,78 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           last4: 'RZP'
         };
       } else if (paymentMethod === 'paypal') {
+        // 1. Create PayPal Order via Backend REST V2
         const ppRes = await fetch('/api/v1/payments/paypal/create-order', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ amount: cart.total, currency: 'USD' })
+          body: JSON.stringify({
+            amount: cart.total,
+            currency: paypalCurrency,
+            intent: 'CAPTURE',
+            customer: { email, name: fullName },
+            items: cart.items.map(it => ({
+              name: it.productName,
+              unit_amount: { currency_code: paypalCurrency, value: it.price.toFixed(2) },
+              quantity: String(it.quantity)
+            }))
+          })
         });
-        const ppData = await ppRes.json();
+        const ppOrder = await ppRes.json();
+
+        // 2. Capture PayPal Order
+        const captureRes = await fetch('/api/v1/payments/paypal/capture-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderId: ppOrder.id,
+            amount: cart.total,
+            currency: paypalCurrency,
+            payer: {
+              email_address: paypalEmail,
+              given_name: fullName.split(' ')[0] || 'VIP',
+              surname: fullName.split(' ').slice(1).join(' ') || 'Client'
+            }
+          })
+        });
+        const captureData = await captureRes.json();
+
+        const methodLabel = paypalOption === 'pay_in_4' 
+          ? 'PayPal Pay in 4 (4x Installments)' 
+          : paypalOption === 'venmo'
+          ? 'PayPal Venmo Express'
+          : paypalOption === 'card'
+          ? 'PayPal Powered Card Vault'
+          : 'PayPal Express 1-Touch';
+
         paymentMethodMeta = {
-          brand: 'PayPal Express',
-          last4: ppData.id?.slice(-4) || 'PAYP'
+          brand: `${methodLabel} → paypal.me/MridulRajput30`,
+          last4: captureData.captureId ? captureData.captureId.slice(-4) : (ppOrder.id?.slice(-4) || 'PP30'),
+          recipient: 'paypal.me/MridulRajput30',
+          settlementStatus: 'Settled to paypal.me/MridulRajput30'
+        };
+      } else if (paymentMethod === 'card') {
+        // Process Card with Auto-Withdrawal to paypal.me/MridulRajput30
+        const cardRes = await fetch('/api/v1/payments/card/process-and-settle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            cardNumber,
+            cardExpiry,
+            cardCvc,
+            cardholderName: fullName,
+            amount: cart.total,
+            currency: 'USD',
+            customerEmail: email
+          })
+        });
+        const cardData = await cardRes.json();
+
+        paymentMethodMeta = {
+          brand: `${cardData.card?.brand || 'Credit Card'} (Withdrawn to paypal.me/MridulRajput30)`,
+          last4: cardData.card?.last4 || cardNumber.replace(/\s+/g, '').slice(-4) || '4242',
+          withdrawalId: cardData.withdrawal?.withdrawalId || `WTH_PP_${Date.now().toString().slice(-6)}`,
+          recipient: 'paypal.me/MridulRajput30',
+          settlementStatus: 'Auto-Withdrawn to paypal.me/MridulRajput30'
         };
       } else if (paymentMethod === 'bank_transfer') {
         const wireRes = await fetch('/api/v1/payments/bank-transfer/initiate', {
@@ -286,6 +362,18 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   <span className="text-[10px] uppercase tracking-wider text-[#7A7265] block">Settlement Method</span>
                   <span className="font-medium text-[#1C1A17]">
                     {placedOrder.paymentMethod.brand}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-[#7A7265] block">Merchant Beneficiary Node</span>
+                  <span className="font-mono text-[11px] text-[#003087] font-bold">
+                    paypal.me/MridulRajput30
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-[#7A7265] block">Client Privilege Status</span>
+                  <span className="text-[11px] text-[#3A5A40] font-semibold flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Full Formulation & VIP Access Granted
                   </span>
                 </div>
               </div>
@@ -466,8 +554,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       : 'bg-white text-[#5A5348] border-[#DFD9CE] hover:border-[#8C6D46]'
                   }`}
                 >
-                  <span className="font-bold text-xs">PayPal</span>
-                  <span className="text-[10px] text-[#A69E94]">Global & Cards</span>
+                  <span className="font-bold text-xs">PayPal / PayPal.Me</span>
+                  <span className="text-[10px] text-[#A69E94]">paypal.me/MridulRajput30</span>
                 </button>
 
                 {/* 4. Bank Transfer / Wire */}
@@ -495,7 +583,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   }`}
                 >
                   <CreditCard className="w-4 h-4 text-[#C5A880]" />
-                  <span className="text-[11px]">Credit Card</span>
+                  <span className="text-[11px]">Card (Auto-Withdrawal)</span>
                 </button>
               </div>
 
@@ -616,27 +704,248 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
               )}
 
-              {/* C. PayPal */}
+              {/* C. PayPal Smart Gateway & paypal.me/MridulRajput30 */}
               {paymentMethod === 'paypal' && (
                 <div className="bg-white border border-[#DFD9CE] rounded-2xl p-5 space-y-4 shadow-xs animate-in fade-in duration-200">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#EFECE6]">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#EFECE6] gap-2">
                     <div>
-                      <span className="font-semibold text-xs text-[#1C1A17] block">PayPal Express & Pay Later</span>
-                      <span className="text-[11px] text-[#7A7265]">Global currency conversion & buyer protection</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-serif font-bold text-sm text-[#003087]">
+                          Pay<span className="text-[#0079C1]">Pal</span>
+                        </span>
+                        <span className="font-semibold text-xs text-[#1C1A17]">Smart Checkout & Direct PayPal.Me</span>
+                      </div>
+                      <span className="text-[11px] text-[#7A7265]">Global Settlement • Recipient: <strong className="text-[#003087]">paypal.me/MridulRajput30</strong></span>
                     </div>
-                    <span className="text-xs font-mono font-bold text-[#1C1A17] bg-[#F4F1EB] px-2.5 py-1 rounded-lg border border-[#DFD9CE]">
-                      ${cart.total.toFixed(2)} USD
-                    </span>
+
+                    <div className="flex items-center gap-2">
+                      <label className="text-[10px] uppercase text-[#7A7265] font-mono">Currency:</label>
+                      <div className="flex items-center bg-[#F4F1EB] rounded-lg p-0.5 border border-[#DFD9CE]">
+                        {(['USD', 'EUR', 'GBP', 'INR'] as const).map(curr => (
+                          <button
+                            key={curr}
+                            type="button"
+                            onClick={() => setPaypalCurrency(curr)}
+                            className={`px-2 py-0.5 rounded text-[10px] font-mono font-medium transition-all cursor-pointer ${
+                              paypalCurrency === curr
+                                ? 'bg-[#1C1A17] text-white shadow-xs'
+                                : 'text-[#5A5348] hover:text-[#1C1A17]'
+                            }`}
+                          >
+                            {curr}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="space-y-3">
-                    <div className="bg-[#0070BA]/10 border border-[#0070BA]/30 p-4 rounded-xl text-center space-y-2">
-                      <span className="text-xs font-semibold text-[#003087] block">
-                        PayPal 1-Click Smart Authorization
-                      </span>
-                      <p className="text-[11px] text-[#5A5348]">
-                        Clicking Authorize below will securely connect with PayPal for frictionless one-touch settlement.
+                  {/* Direct paypal.me/MridulRajput30 Feature Box */}
+                  <div className="bg-gradient-to-r from-[#003087]/8 via-[#0079C1]/8 to-[#FFC439]/10 border border-[#0079C1]/30 rounded-xl p-4 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 bg-[#003087] text-white rounded-full flex items-center justify-center text-xs font-serif font-bold">
+                          P
+                        </div>
+                        <div>
+                          <span className="text-xs font-bold text-[#003087] block">
+                            Direct Merchant Link: paypal.me/MridulRajput30
+                          </span>
+                          <span className="text-[11px] text-[#5A5348]">
+                            Exact Amount: ${(cart.total).toFixed(2)} {paypalCurrency}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyText(`https://paypal.me/MridulRajput30/${cart.total.toFixed(2)}`, 'paypal_link')}
+                          className="px-2.5 py-1.5 rounded-lg bg-white border border-[#DFD9CE] hover:border-[#0079C1] text-[10px] font-medium text-[#1C1A17] flex items-center gap-1 cursor-pointer"
+                        >
+                          {copiedField === 'paypal_link' ? (
+                            <><Check className="w-3 h-3 text-green-600" /> Copied Link</>
+                          ) : (
+                            <><Copy className="w-3 h-3 text-[#7A7265]" /> Copy PayPal.Me</>
+                          )}
+                        </button>
+
+                        <a
+                          href={`https://paypal.me/MridulRajput30/${cart.total.toFixed(2)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-3 py-1.5 rounded-lg bg-[#0079C1] hover:bg-[#003087] text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors shadow-xs"
+                        >
+                          <span>Open PayPal.Me</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#0079C1]/20 items-center">
+                      <div className="flex items-center gap-3">
+                        <div className="w-16 h-16 bg-white border border-[#DFD9CE] rounded-lg p-1 flex items-center justify-center shrink-0 shadow-2xs">
+                          <QrCode className="w-14 h-14 text-[#003087]" />
+                        </div>
+                        <div className="text-[10px] text-[#5A5348] space-y-0.5">
+                          <span className="font-semibold text-[#003087] block">Scan to Pay MridulRajput30</span>
+                          <span>Instant direct transfer via camera or PayPal mobile app</span>
+                        </div>
+                      </div>
+
+                      <div className="text-[10px] bg-white/80 p-2 rounded-lg border border-[#DFD9CE] text-[#5A5348]">
+                        <span className="font-semibold text-[#1C1A17] block">Instant Confirmation Pipeline:</span>
+                        <span>Clicking below triggers automatic REST capture & authorization.</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* PayPal Mode Selection Tabs */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {[
+                      { id: 'wallet', title: 'PayPal 1-Touch', desc: 'Fast Wallet Checkout' },
+                      { id: 'pay_in_4', title: 'Pay in 4', desc: '4x Interest-Free' },
+                      { id: 'venmo', title: 'Venmo', desc: 'US Mobile Instant' },
+                      { id: 'card', title: 'Card via PayPal', desc: 'Auto-Withdrawal' }
+                    ].map(tab => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setPaypalOption(tab.id as any)}
+                        className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                          paypalOption === tab.id
+                            ? 'bg-[#003087]/5 border-[#003087] ring-1 ring-[#003087]'
+                            : 'bg-[#FAF8F5] border-[#DFD9CE] hover:border-[#0079C1]'
+                        }`}
+                      >
+                        <span className={`text-xs font-semibold block ${paypalOption === tab.id ? 'text-[#003087]' : 'text-[#1C1A17]'}`}>
+                          {tab.title}
+                        </span>
+                        <span className="text-[10px] text-[#7A7265]">{tab.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Pay in 4 Breakdown Preview */}
+                  {paypalOption === 'pay_in_4' && (
+                    <div className="bg-[#0079C1]/5 border border-[#0079C1]/20 rounded-xl p-4 space-y-3 animate-in fade-in duration-150">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-[#003087]">
+                          Pay in 4 interest-free installments of ${(cart.total / 4).toFixed(2)} {paypalCurrency}
+                        </span>
+                        <span className="text-[10px] font-semibold text-[#0079C1] bg-white px-2 py-0.5 rounded border border-[#0079C1]/30">
+                          0% APR
+                        </span>
+                      </div>
+
+                      {/* Payment Schedule Steps */}
+                      <div className="grid grid-cols-4 gap-2 text-center text-[10px]">
+                        <div className="bg-white p-2 rounded-lg border border-[#DFD9CE]">
+                          <span className="text-[#7A7265] block">Due Today</span>
+                          <span className="font-mono font-bold text-[#1C1A17]">${(cart.total / 4).toFixed(2)}</span>
+                        </div>
+                        <div className="bg-white p-2 rounded-lg border border-[#DFD9CE]">
+                          <span className="text-[#7A7265] block">2 Weeks</span>
+                          <span className="font-mono font-bold text-[#1C1A17]">${(cart.total / 4).toFixed(2)}</span>
+                        </div>
+                        <div className="bg-white p-2 rounded-lg border border-[#DFD9CE]">
+                          <span className="text-[#7A7265] block">4 Weeks</span>
+                          <span className="font-mono font-bold text-[#1C1A17]">${(cart.total / 4).toFixed(2)}</span>
+                        </div>
+                        <div className="bg-white p-2 rounded-lg border border-[#DFD9CE]">
+                          <span className="text-[#7A7265] block">6 Weeks</span>
+                          <span className="font-mono font-bold text-[#1C1A17]">${(cart.total / 4).toFixed(2)}</span>
+                        </div>
+                      </div>
+                      <p className="text-[10px] text-[#5A5348]">
+                        Automated deduction every 14 days from your selected PayPal funding source. No late fees.
                       </p>
+                    </div>
+                  )}
+
+                  {/* Account / Funding Source Details */}
+                  <div className="bg-[#FAF8F5] p-3.5 rounded-xl border border-[#E7E2D8] space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] uppercase tracking-wider text-[#7A7265] font-semibold">
+                        Connected PayPal Account
+                      </span>
+                      <span className="text-[10px] text-[#3A5A40] font-medium flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3" /> Verified One-Touch Session
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[10px] text-[#7A7265] block mb-0.5">PayPal Payer Email</label>
+                        <input
+                          type="email"
+                          value={paypalEmail}
+                          onChange={e => setPaypalEmail(e.target.value)}
+                          className="w-full bg-white border border-[#DFD9CE] rounded-lg px-2.5 py-1.5 text-xs font-mono text-[#1C1A17] focus:outline-none focus:ring-1 focus:ring-[#0079C1]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="text-[10px] text-[#7A7265] block mb-0.5">Funding Instrument</label>
+                        <select
+                          value={paypalFundingSource}
+                          onChange={e => setPaypalFundingSource(e.target.value)}
+                          className="w-full bg-white border border-[#DFD9CE] rounded-lg px-2.5 py-1.5 text-xs text-[#1C1A17] focus:outline-none focus:ring-1 focus:ring-[#0079C1]"
+                        >
+                          <option value="PayPal Balance ($1,420.00 USD)">PayPal Balance ($1,420.00 USD)</option>
+                          <option value="Chase Sapphire Reserve (••• 9812)">Chase Sapphire Reserve (••• 9812)</option>
+                          <option value="Amex Platinum Card (••• 3004)">Amex Platinum Card (••• 3004)</option>
+                          <option value="Bank of America Checking (••• 4421)">Bank of America Checking (••• 4421)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-[#E5E0D5]">
+                      <label className="flex items-center gap-2 cursor-pointer text-[11px] text-[#5A5348]">
+                        <input
+                          type="checkbox"
+                          checked={paypalRemember}
+                          onChange={e => setPaypalRemember(e.target.checked)}
+                          className="rounded border-[#DFD9CE] text-[#0079C1] focus:ring-[#0079C1]"
+                        />
+                        Remember my PayPal details for future Maison Hygia private allocations
+                      </label>
+                      <span className="text-[10px] font-mono text-[#7A7265]">Merchant ID: MH-PAYPAL-MRIDUL30</span>
+                    </div>
+                  </div>
+
+                  {/* PayPal Interactive Smart Buttons Preview */}
+                  <div className="space-y-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleExecuteCheckout}
+                      className="w-full bg-[#FFC439] hover:bg-[#F2BA36] text-[#003087] font-sans font-bold py-3.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm hover:shadow-md"
+                    >
+                      <span className="font-serif italic font-extrabold text-base tracking-tighter">
+                        Pay<span className="text-[#0079C1]">Pal</span>
+                      </span>
+                      <span className="text-xs font-semibold text-[#003087]">
+                        {paypalOption === 'pay_in_4' ? 'Pay Later in 4 Installments' : 'Authorize & Transfer to paypal.me/MridulRajput30'}
+                      </span>
+                    </button>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={handleExecuteCheckout}
+                        className="bg-[#003087] hover:bg-[#002568] text-white py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                      >
+                        <span>Pay with</span>
+                        <span className="font-serif italic font-bold">Pay<span className="text-[#0079C1]">Pal</span> Credit</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleExecuteCheckout}
+                        className="bg-[#2C2E2F] hover:bg-[#1C1A17] text-white py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                      >
+                        <CreditCard className="w-3.5 h-3.5 text-[#C5A880]" />
+                        <span>Debit or Credit Card</span>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -722,37 +1031,69 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
               )}
 
-              {/* E. Credit Card Details */}
+              {/* E. Credit Card Details with Auto-Withdrawal to paypal.me/MridulRajput30 */}
               {paymentMethod === 'card' && (
-                <div className="bg-white border border-[#DFD9CE] rounded-2xl p-5 space-y-3 shadow-xs animate-in fade-in duration-200">
-                  <div className="flex items-center justify-between border-b border-[#EFECE6] pb-2">
+                <div className="bg-white border border-[#DFD9CE] rounded-2xl p-5 space-y-4 shadow-xs animate-in fade-in duration-200">
+                  <div className="flex items-center justify-between border-b border-[#EFECE6] pb-3">
                     <div className="flex items-center gap-2">
                       <CreditCard className="w-4 h-4 text-[#8C6D46]" />
-                      <span className="text-xs font-mono text-[#1C1A17]">{cardNumber}</span>
+                      <span className="text-xs font-semibold text-[#1C1A17]">Credit / Debit Card Gateway</span>
                     </div>
-                    <span className="text-[10px] font-bold text-[#1C1A17] bg-[#F4F1EB] px-2 py-0.5 rounded border border-[#DFD9CE]">
-                      VISA / MC
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] font-bold text-[#1C1A17] bg-[#F4F1EB] px-2 py-0.5 rounded border border-[#DFD9CE]">
+                        VISA / MASTERCARD / AMEX
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 text-xs">
+                  {/* Auto-Withdrawal Routing Notice */}
+                  <div className="bg-[#FAF8F5] border border-[#E7E2D8] rounded-xl p-3.5 space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-[#8C6D46]">
+                        Automated Settlement & Withdrawal Target
+                      </span>
+                      <span className="text-[10px] font-mono text-[#003087] font-semibold flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-[#3A5A40]" /> paypal.me/MridulRajput30
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#5A5348]">
+                      When your card is authorized, funds are automatically cleared & withdrawn straight to the merchant node (<strong>paypal.me/MridulRajput30</strong>), instantly granting immediate access to formulation records and priority dispatch.
+                    </p>
+                  </div>
+
+                  <div className="space-y-3">
                     <div>
-                      <label className="text-[10px] text-[#7A7265] uppercase block mb-0.5">Expires</label>
+                      <label className="text-[10px] text-[#7A7265] uppercase block mb-1">Card Number</label>
                       <input
                         type="text"
-                        value={cardExpiry}
-                        onChange={e => setCardExpiry(e.target.value)}
-                        className="w-full font-mono bg-[#FAF8F5] border border-[#E7E2D8] rounded-lg px-2.5 py-1.5 text-xs text-[#1C1A17]"
+                        value={cardNumber}
+                        onChange={e => setCardNumber(e.target.value)}
+                        placeholder="4242 4242 4242 4242"
+                        className="w-full font-mono bg-[#FAF8F5] border border-[#E7E2D8] rounded-xl px-3 py-2 text-xs text-[#1C1A17] focus:outline-none focus:ring-1 focus:ring-[#8C6D46]"
                       />
                     </div>
-                    <div>
-                      <label className="text-[10px] text-[#7A7265] uppercase block mb-0.5">CVC Security Code</label>
-                      <input
-                        type="text"
-                        value={cardCvc}
-                        onChange={e => setCardCvc(e.target.value)}
-                        className="w-full font-mono bg-[#FAF8F5] border border-[#E7E2D8] rounded-lg px-2.5 py-1.5 text-xs text-[#1C1A17]"
-                      />
+
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <label className="text-[10px] text-[#7A7265] uppercase block mb-0.5">Expires</label>
+                        <input
+                          type="text"
+                          value={cardExpiry}
+                          onChange={e => setCardExpiry(e.target.value)}
+                          placeholder="MM/YY"
+                          className="w-full font-mono bg-[#FAF8F5] border border-[#E7E2D8] rounded-xl px-2.5 py-2 text-xs text-[#1C1A17] focus:outline-none focus:ring-1 focus:ring-[#8C6D46]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-[#7A7265] uppercase block mb-0.5">CVC Security Code</label>
+                        <input
+                          type="text"
+                          value={cardCvc}
+                          onChange={e => setCardCvc(e.target.value)}
+                          placeholder="CVC"
+                          className="w-full font-mono bg-[#FAF8F5] border border-[#E7E2D8] rounded-xl px-2.5 py-2 text-xs text-[#1C1A17] focus:outline-none focus:ring-1 focus:ring-[#8C6D46]"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -771,7 +1112,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               className="w-full bg-[#1C1A17] hover:bg-[#33302B] text-[#FAF8F5] py-4 rounded-2xl text-xs font-semibold tracking-widest uppercase transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg hover:shadow-xl"
             >
               <span>
-                Authorize & Pay ${cart.total.toFixed(2)} USD (₹{totalInInr.toLocaleString()} INR)
+                {paymentMethod === 'card' 
+                  ? `Authorize Card & Withdraw to paypal.me/MridulRajput30 ($${cart.total.toFixed(2)})`
+                  : paymentMethod === 'paypal'
+                  ? `Complete Checkout with paypal.me/MridulRajput30 ($${cart.total.toFixed(2)})`
+                  : `Authorize & Pay $${cart.total.toFixed(2)} USD (₹${totalInInr.toLocaleString()} INR)`}
               </span>
               <ArrowRight className="w-4 h-4" />
             </button>

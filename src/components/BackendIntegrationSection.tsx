@@ -146,6 +146,55 @@ const AVAILABLE_ENDPOINTS: ApiEndpointInfo[] = [
     }
   },
   {
+    id: 'paypal_config',
+    method: 'GET',
+    path: '/api/v1/payments/paypal/config',
+    category: 'Payments',
+    title: 'PayPal Gateway & Pay Later Config',
+    description: 'Retrieves active PayPal REST credentials, Pay Later installment features, and supported global currencies.'
+  },
+  {
+    id: 'paypal_create_order',
+    method: 'POST',
+    path: '/api/v1/payments/paypal/create-order',
+    category: 'Payments',
+    title: 'PayPal V2 Create Smart Order',
+    description: 'Initiates a PayPal REST order with purchase units, breakdown, intent: CAPTURE, and approval link.',
+    defaultBody: {
+      amount: 176.00,
+      currency: 'USD',
+      intent: 'CAPTURE',
+      customer: {
+        email: 'vip.client@maisonhygia.com',
+        name: 'Eleanor Vance'
+      },
+      items: [
+        {
+          name: 'Sérum Céleste & Éclat Solaire',
+          unit_amount: { currency_code: 'USD', value: '176.00' },
+          quantity: '1'
+        }
+      ]
+    }
+  },
+  {
+    id: 'paypal_capture_order',
+    method: 'POST',
+    path: '/api/v1/payments/paypal/capture-order',
+    category: 'Payments',
+    title: 'PayPal V2 Capture Authorized Order',
+    description: 'Captures an authorized PayPal payment, verifying status: COMPLETED and generating a capture ID.',
+    defaultBody: {
+      orderId: 'PAYID-DEMO-2026-99',
+      amount: 176.00,
+      payer: {
+        email_address: 'eleanor.vance@paypal.me',
+        given_name: 'Eleanor',
+        surname: 'Vance'
+      }
+    }
+  },
+  {
     id: 'razorpay_order',
     method: 'POST',
     path: '/api/v1/payments/razorpay/create-order',

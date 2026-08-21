@@ -224,8 +224,8 @@ export const API_DOCS: EndpointDoc[] = [
         country: 'United States'
       },
       paymentMethod: {
-        brand: 'Visa Signature',
-        last4: '4242'
+        brand: 'PayPal Express 1-Touch (eleanor.vance@paypal.me)',
+        last4: 'PAYP'
       },
       items: [
         {
@@ -244,6 +244,58 @@ export const API_DOCS: EndpointDoc[] = [
   "paymentStatus": "PAID",
   "total": 114.75,
   "createdAt": "2026-08-16T12:00:00.000Z"
+}`
+  },
+  {
+    id: 'paypal-create-order',
+    name: 'PayPal V2 Create Smart Order',
+    method: 'POST',
+    path: '/api/v1/payments/paypal/create-order',
+    description: 'Initiates a PayPal Smart order with purchase units, tax breakdown, intent: CAPTURE, and approval link.',
+    category: 'Orders & Checkout',
+    samplePayload: JSON.stringify({
+      amount: 176.00,
+      currency: 'USD',
+      intent: 'CAPTURE',
+      customer: {
+        email: 'vip.client@maisonhygia.com',
+        name: 'Eleanor Vance'
+      }
+    }, null, 2),
+    expectedResponseExample: `{
+  "success": true,
+  "id": "PAYID-DEMO9981",
+  "status": "CREATED",
+  "intent": "CAPTURE",
+  "links": [
+    { "href": "https://www.sandbox.paypal.com/checkoutnow?token=PAYID-DEMO9981", "rel": "approve", "method": "GET" },
+    { "href": "/api/v1/payments/paypal/capture-order", "rel": "capture", "method": "POST" }
+  ]
+}`
+  },
+  {
+    id: 'paypal-capture-order',
+    name: 'PayPal V2 Capture Authorized Order',
+    method: 'POST',
+    path: '/api/v1/payments/paypal/capture-order',
+    description: 'Captures funds from an approved PayPal order token, verifies status COMPLETED, and issues final transaction capture ID.',
+    category: 'Orders & Checkout',
+    samplePayload: JSON.stringify({
+      orderId: 'PAYID-DEMO9981',
+      amount: 176.00,
+      payer: {
+        email_address: 'eleanor.vance@paypal.me',
+        given_name: 'Eleanor',
+        surname: 'Vance'
+      }
+    }, null, 2),
+    expectedResponseExample: `{
+  "success": true,
+  "id": "PAYID-DEMO9981",
+  "status": "COMPLETED",
+  "captureId": "CAP-889123",
+  "gateway": "PAYPAL_EXPRESS",
+  "settledAt": "2026-08-21T12:00:00.000Z"
 }`
   },
   {
